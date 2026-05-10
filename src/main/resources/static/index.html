@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dijkstra Pathfinder — Bangladesh Routes</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">◈</span>
+        <span class="logo-text">Pathfinder <span class="logo-sub">Dijkstra Visualizer</span></span>
+      </div>
+      <div class="header-badge">Bangladesh Edition</div>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN LAYOUT ===================== -->
+  <main class="layout">
+
+    <!-- LEFT PANEL: Controls + Info -->
+    <aside class="panel panel-left">
+
+      <!-- City Selector -->
+      <section class="card" id="control-card">
+        <h2 class="card-title">
+          <span class="card-icon">⚡</span> Find Route
+        </h2>
+
+        <div class="form-group">
+          <label class="form-label">From</label>
+          <div class="select-wrapper">
+            <select id="source-select" class="city-select">
+              <option value="">Select city…</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+
+        <div class="swap-row">
+          <div class="route-line"></div>
+          <button class="swap-btn" id="swap-btn" title="Swap cities">⇅</button>
+          <div class="route-line"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">To</label>
+          <div class="select-wrapper">
+            <select id="dest-select" class="city-select">
+              <option value="">Select city…</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+
+        <div class="speed-row">
+          <label class="form-label">Animation Speed</label>
+          <div class="speed-buttons">
+            <button class="speed-btn active" data-speed="800">Slow</button>
+            <button class="speed-btn" data-speed="400">Normal</button>
+            <button class="speed-btn" data-speed="150">Fast</button>
+          </div>
+        </div>
+
+        <button class="run-btn" id="run-btn">
+          <span class="run-btn-text">Find Shortest Path</span>
+          <span class="run-btn-icon">→</span>
+        </button>
+
+        <button class="reset-btn" id="reset-btn">↺ Reset</button>
+      </section>
+
+      <!-- Result Card -->
+      <section class="card" id="result-card" style="display:none">
+        <h2 class="card-title">
+          <span class="card-icon">🏁</span> Result
+        </h2>
+        <div class="result-path" id="result-path"></div>
+        <div class="result-distance">
+          <span class="dist-label">Total Distance</span>
+          <span class="dist-value" id="result-distance">0 km</span>
+        </div>
+      </section>
+
+      <!-- Priority Queue Visualizer -->
+      <section class="card" id="pq-card">
+        <h2 class="card-title">
+          <span class="card-icon">⟨⟩</span> Priority Queue
+          <span class="pq-subtitle">(min-heap)</span>
+        </h2>
+        <div id="pq-container" class="pq-container">
+          <div class="pq-empty">Queue is empty</div>
+        </div>
+      </section>
+
+      <!-- Step Log -->
+      <section class="card" id="log-card">
+        <h2 class="card-title">
+          <span class="card-icon">≡</span> Algorithm Steps
+        </h2>
+        <div id="step-log" class="step-log">
+          <div class="log-empty">Steps will appear here…</div>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- CENTER: Graph Canvas -->
+    <section class="graph-section">
+      <div class="graph-header">
+        <span class="graph-title">Bangladesh City Graph</span>
+        <div class="graph-legend">
+          <span class="legend-item"><span class="legend-dot unvisited"></span>Unvisited</span>
+          <span class="legend-item"><span class="legend-dot visiting"></span>Visiting</span>
+          <span class="legend-item"><span class="legend-dot updated"></span>Updated</span>
+          <span class="legend-item"><span class="legend-dot path"></span>Shortest Path</span>
+        </div>
+      </div>
+
+      <div class="canvas-wrapper" id="canvas-wrapper">
+        <!-- SVG edges layer drawn by JS -->
+        <svg id="edges-svg" class="edges-svg"></svg>
+        <!-- Node divs rendered by JS -->
+        <div id="nodes-container" class="nodes-container"></div>
+
+        <!-- Loading overlay -->
+        <div id="loading-overlay" class="loading-overlay" style="display:none">
+          <div class="loader-ring"></div>
+          <div class="loader-text">Computing path…</div>
+        </div>
+      </div>
+
+      <!-- Distances Table -->
+      <div class="distances-panel">
+        <div class="distances-title">Known Distances from Source</div>
+        <div id="distances-grid" class="distances-grid"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Algorithm Explainer -->
+    <aside class="panel panel-right">
+
+      <section class="card explainer-card">
+        <h2 class="card-title">
+          <span class="card-icon">📖</span> How It Works
+        </h2>
+
+        <div class="explainer-block">
+          <h3 class="exp-heading">Dijkstra's Algorithm</h3>
+          <p class="exp-text">
+            Finds the <strong>shortest path</strong> between two nodes in a weighted graph.
+            It greedily picks the closest unvisited node at each step.
+          </p>
+        </div>
+
+        <div class="explainer-steps">
+          <div class="exp-step">
+            <span class="step-num">01</span>
+            <div>
+              <strong>Initialize</strong>
+              <p>Set dist[source]=0, all others=∞. Add source to PQ.</p>
+            </div>
+          </div>
+          <div class="exp-step">
+            <span class="step-num">02</span>
+            <div>
+              <strong>Pop Minimum</strong>
+              <p>Remove city with smallest distance from Priority Queue.</p>
+            </div>
+          </div>
+          <div class="exp-step">
+            <span class="step-num">03</span>
+            <div>
+              <strong>Relax Edges</strong>
+              <p>For each neighbor: if currentDist + edgeWeight &lt; known → update!</p>
+            </div>
+          </div>
+          <div class="exp-step">
+            <span class="step-num">04</span>
+            <div>
+              <strong>Repeat</strong>
+              <p>Until destination is popped or queue is empty.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="explainer-block">
+          <h3 class="exp-heading">Priority Queue (Min-Heap)</h3>
+          <p class="exp-text">
+            Always gives the element with the <strong>smallest value</strong> first.
+            Java's <code>PriorityQueue</code> is a binary min-heap with
+            O(log n) insert and O(log n) poll.
+          </p>
+        </div>
+
+        <div class="complexity-box">
+          <div class="complexity-row">
+            <span>Time</span>
+            <code>O((V+E) log V)</code>
+          </div>
+          <div class="complexity-row">
+            <span>Space</span>
+            <code>O(V + E)</code>
+          </div>
+        </div>
+
+        <div class="explainer-block">
+          <h3 class="exp-heading">Graph Representation</h3>
+          <p class="exp-text">
+            An <strong>adjacency list</strong>: each city stores a list of its neighbors and road distances.
+            Efficient for sparse graphs.
+          </p>
+          <pre class="code-snippet">"Dhaka" → [
+  Chittagong(264),
+  Comilla(100),
+  Sylhet(244)
+]</pre>
+        </div>
+
+        <div class="explainer-block">
+          <h3 class="exp-heading">Frontend ↔ Backend</h3>
+          <p class="exp-text">
+            Frontend sends a <strong>POST</strong> to <code>/api/shortest-path</code>.
+            Backend runs Dijkstra, records every step, and returns them as JSON.
+            The frontend animates each step with a configurable delay.
+          </p>
+        </div>
+      </section>
+
+    </aside>
+
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="site-footer">
+    <span>Built with Spring Boot + Vanilla JS · Dijkstra Algorithm Visualizer</span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
